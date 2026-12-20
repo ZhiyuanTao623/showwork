@@ -16,7 +16,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
@@ -60,7 +60,7 @@ jobs:
       DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://proof:proof@localhost:5432/proof' || '' }}
       PROOF_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -83,7 +83,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the production image (not pushed)
         run: docker build -t proof:ci .
       - name: Image refuses to start without a secret key
