@@ -1,0 +1,10 @@
+{% load proof %}{% if form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+{% for field in form.visible_fields %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.help_text %}<p class="help" id="{{ field.id_for_label }}-help">{{ field.help_text|safe }}</p>{% endif %}
+    {{ field }}
+    {% for e in field.errors %}<p class="field-error" role="alert">{% icon "alert" 14 %} {{ e }}</p>{% endfor %}
+  </div>
+{% endfor %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}

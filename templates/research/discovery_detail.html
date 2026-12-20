@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}{{ version.insight|truncatechars:90 }} · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block description %}Finding by @{{ discovery.owner.username }}{% if version.number > 1 %} (version {{ version.number }}){% endif %}, with {{ doc.data|length }} data and {{ doc.code|length }} code artifact{{ doc.code|length|pluralize }}{% if version.weights_restricted %}; weights restricted{% endif %}. {{ PROOF_SITE_NAME }}: {{ PROOF_TAGLINE }}{% endblock %}
+{% block meta %}
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta name="author" content="@{{ discovery.owner.username }}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="{{ PROOF_SITE_NAME }}">
+  <meta property="og:title" content="{{ version.insight|truncatechars:200 }}">
+  <meta property="og:description" content="By @{{ discovery.owner.username }} · version {{ version.number }} · data and code available{% if version.weights_restricted %} · weights restricted{% endif %}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="article:published_time" content="{{ version.published_at|date:'c' }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ version.insight|truncatechars:200 }}">
+  <meta name="twitter:description" content="By @{{ discovery.owner.username }} on {{ PROOF_SITE_NAME }}">
+  {% if not discovery.is_public %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+{% block content %}
+<div class="container narrow discovery-page">
+  {% if just_published %}
+    <div class="callout callout-ok" role="status">
+      {% icon "check" %}
+      <div>
+        <h2>{% if version.number == 1 %}Your discovery is public{% else %}Version {{ version.number }} is public{% endif %}</h2>
+        <p>Anyone with this link can read it and download the evidence. Earlier versions stay available at their own links.</p>
+        <div class="share-box">
+          <label for="share-link" class="visually-hidden">Public link</label>
+          <input id="share-link" type="text" readonly value="{{ latest_url }}" data-select-on-focus>
+          <button type="button" class="btn btn-primary" data-copy="{{ latest_url }}">{% icon "copy" %} Copy link</button>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if discovery.is_hidden %}
+    <div class="callout callout-warn" role="note">{% icon "shield" %}<div><strong>Hidden by moderators.</strong> Only you and staff can see this page. Reason: {{ discovery.hidden_reason }}</div></div>
+  {% endif %}
+
+  {% if not is_latest %}
+    <div class="callout callout-info" role="note">
+      {% icon "history" %}
+      <div>You are viewing <strong>version {{ version.number }}</strong>, published {{ version.published_at|date:"F j, Y" }}. This snapshot does not change. <a href="{{ discovery.get_absolute_url }}">Go to the latest version (v{{ latest.number }})</a></div>
+    </div>
+  {% endif %}
+
+  {% include "research/_doc_header.html" %}
+
+  <div class="doc-toolbar">
+    <details class="version-picker">
+      <summary class="btn btn-sm">{% icon "history" %} Version {{ version.number }} of {{ versions|length }}{% if is_latest %} · latest{% endif %} {% icon "down" 14 %}</summary>
+      <ul class="version-menu" aria-label="All versions">
+        {% for v in versions %}
+          <li><a href="{{ v.get_absolute_url }}"{% if v.pk == version.pk %} aria-current="page"{% endif %}>
+            <strong>v{{ v.number }}</strong>{% if v.pk == latest.pk %} · latest{% endif %} · {{ v.published_at|date:"M j, Y" }}
+            <span class="vnote">{% if v.change_note %}{{ v.change_note }}{% elif v.number == 1 %}First publication{% endif %}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </details>
+    <button type="button" class="btn btn-sm btn-quiet" data-copy="{{ latest_url }}" hidden data-js-reveal>{% icon "link" %} Copy latest link</button>
+    <button type="button" class="btn btn-sm btn-quiet" data-copy="{{ version_url }}" hidden data-js-reveal>{% icon "copy" %} Copy version link</button>
+    <a class="btn btn-sm btn-quiet no-js-only" href="{{ version.get_absolute_url }}">{% icon "link" %} Version link</a>
+    <span class="spacer"></span>
+    {% if is_owner and not discovery.is_withdrawn %}
+      <div class="owner-tools">
+        {% if open_revision %}
+          <a class="btn btn-sm" href="{{ open_revision.get_absolute_url }}">{% icon "edit" %} Continue revision</a>
+        {% elif not discovery.is_hidden %}
+          <form method="post" action="{% url 'research:revise' discovery.public_id %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% icon "edit" %} Create revision</button></form>
+        {% endif %}
+        <a class="btn btn-sm btn-quiet" href="{% url 'research:withdraw' discovery.public_id %}">Withdraw</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% include "research/_doc_main.html" %}
+
+  <section class="doc-section" id="versions">
+    <h2>Version history</h2>
+    <ol class="versions-list">
+      {% for v in versions %}
+        <li>
+          <span class="vnum">{% if v.pk == version.pk %}v{{ v.number }}{% else %}<a href="{{ v.get_absolute_url }}">v{{ v.number }}</a>{% endif %}</span>
+          <span>
+            <span class="vnote">{% if v.change_note %}{{ v.change_note }}{% elif v.number == 1 %}First publication{% else %}No change note{% endif %}</span><br>
+            <time datetime="{{ v.published_at|date:'c' }}" data-local="datetime">{{ v.published_at|date:"F j, Y, H:i" }} UTC</time>{% if v.pk == latest.pk %} · latest{% endif %}{% if v.pk == version.pk %} · viewing{% endif %}{% if v.thread_count or v.reply_count %} · {{ v.thread_count }} thread{{ v.thread_count|pluralize }}, {{ v.reply_count }} repl{{ v.reply_count|pluralize:"y,ies" }}{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% include "discussion/_discussion.html" %}
+
+  {% if user.is_authenticated and not is_owner %}
+    <p class="small"><a class="report-link" href="{% url 'moderation:report' 'discovery' discovery.public_id %}">{% icon "flag" 13 %} Report this discovery</a></p>
+  {% endif %}
+</div>
+{% endblock %}

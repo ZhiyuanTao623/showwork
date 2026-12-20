@@ -1,0 +1,77 @@
+{% load static proof %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ PROOF_SITE_NAME }} · {{ PROOF_TAGLINE }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ PROOF_TAGLINE }}{% endblock %}">
+  {% block meta %}{% endblock %}
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/proof.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'research:explore' %}"><span class="brand-mark" aria-hidden="true">{% icon "mark" 14 %}</span>{{ PROOF_SITE_NAME }}</a>
+      <nav class="nav nav-main" aria-label="Main">
+        <a href="{% url 'research:explore' %}"{% if request.resolver_match.url_name == 'explore' %} aria-current="page"{% endif %}>Explore</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Dashboard{% if unread_notifications %} <span class="count-badge" aria-label="{{ unread_notifications }} unread notification{{ unread_notifications|pluralize }}">{{ unread_notifications }}</span>{% endif %}</a>
+          {% if user.is_staff %}<a href="{% url 'moderation:queue' %}">Moderation</a>{% endif %}
+        {% endif %}
+      </nav>
+      <a class="btn btn-primary btn-sm header-publish" href="{% url 'research:new' %}">{% icon "plus" %}<span class="label-long">Publish a discovery</span><span class="label-short">Publish</span></a>
+      <nav class="nav nav-user" aria-label="Account">
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:profile' user.username %}">{% icon "user" %}@{{ user.username }}</a>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="btn-link">Sign out</button></form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+          <a href="{% url 'accounts:signup' %}?next={{ request.get_full_path|urlencode }}">Create account</a>
+        {% endif %}
+      </nav>
+      <details class="mobile-menu">
+        <summary aria-label="Menu">{% icon "menu" 20 %}{% if unread_notifications %}<span class="count-badge">{{ unread_notifications }}</span>{% endif %}</summary>
+        <nav class="mobile-menu-panel" aria-label="Menu">
+          <a href="{% url 'research:explore' %}">Explore</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:dashboard' %}">Dashboard{% if unread_notifications %} ({{ unread_notifications }} new){% endif %}</a>
+            <a href="{% url 'accounts:profile' user.username %}">Your profile (@{{ user.username }})</a>
+            {% if user.is_staff %}<a href="{% url 'moderation:queue' %}">Moderation</a>{% endif %}
+            <hr>
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+          {% else %}
+            <hr>
+            <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+            <a href="{% url 'accounts:signup' %}?next={{ request.get_full_path|urlencode }}">Create account</a>
+          {% endif %}
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    {% if messages %}
+      <div class="container {% block messages_width %}narrow{% endblock %}">
+        <ul class="messages" role="status">
+          {% for message in messages %}
+            <li class="message message-{{ message.tags|default:'info' }}">{% if message.level_tag == 'error' %}{% icon "alert" %}{% elif message.level_tag == 'success' %}{% icon "check" %}{% else %}{% icon "info" %}{% endif %}<span>{{ message }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>{{ PROOF_SITE_NAME }} — {{ PROOF_TAGLINE }}</span>
+      <span>Content is published by its authors. Declarations are author-supplied and not verified by the platform.</span>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Your session expired · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="notice-page">
+    <span class="icon-wrap">{% icon "retry" 26 %}</span>
+    <h1>Your session expired</h1>
+    <p>For your security the form could not be submitted. Reload the page and try again; your saved draft text is kept on the server.</p>
+    <p><a class="btn" href="{% url 'research:explore' %}">Go to Explore</a></p>
+  </div>
+</div>
+{% endblock %}

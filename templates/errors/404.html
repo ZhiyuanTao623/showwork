@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Not found · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="notice-page">
+    <span class="icon-wrap">{% icon "search" 26 %}</span>
+    <h1>Not found</h1>
+    <p>There is nothing at this address. Drafts are private, so a draft link only works for its author.</p>
+    <p><a class="btn" href="{% url 'research:explore' %}">Go to Explore</a></p>
+  </div>
+</div>
+{% endblock %}

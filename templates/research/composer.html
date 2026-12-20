@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static proof %}
+{% block title %}{% if draft.is_revision %}Revision draft{% else %}Draft{% endif %} · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block messages_width %}{% endblock %}
+{% block content %}
+<div class="container composer-page">
+  <header class="page-head">
+    {% if draft.is_revision %}
+      <p class="eyebrow">Revision of <a href="{{ draft.discovery.get_absolute_url }}">v{{ draft.source_version.number }}</a> · will publish as v{{ doc.number }}</p>
+      <h1>Create a revision</h1>
+      <p class="lede">The published version stays readable while you edit. Discussion on earlier versions stays attached to them.</p>
+    {% else %}
+      <p class="eyebrow">Private draft</p>
+      <h1>Publish a discovery</h1>
+      <p class="lede">Only you can see this draft. It saves as you type, so you can finish it later on any device.</p>
+      <p class="preview-jump small"><a href="#checklist-region">{% icon "eye" 13 %} Checklist and live preview</a></p>
+    {% endif %}
+  </header>
+
+  <div class="composer-layout">
+    <form id="draft-form" class="composer" method="post" enctype="multipart/form-data" action="{{ draft.get_absolute_url }}" novalidate
+          data-preview-url="{% url 'research:draft_preview' draft.pk %}"
+          data-max-upload="{{ max_upload_bytes }}" data-max-upload-label="{{ max_upload }}">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ draft.revision }}" id="draft-revision">
+      {# First submit button = default for Enter key: a plain save, never a structural action. #}
+      <button type="submit" name="action" value="save" class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+
+      <div id="composer-region">{% include "research/composer/_region.html" %}</div>
+
+      <div class="savebar" role="region" aria-label="Draft actions">
+        <p class="save-status" id="save-status" role="status" aria-live="polite">Saved <time datetime="{{ draft.updated_at|date:'c' }}" data-local="datetime">{{ draft.updated_at|date:"M j, H:i" }} UTC</time></p>
+        <div class="savebar-actions">
+          <a class="btn btn-sm btn-quiet" href="{% url 'research:draft_discard' draft.pk %}" aria-label="Discard draft">{% icon "trash" 14 %}<span class="hide-sm">Discard</span></a>
+          <button type="submit" name="action" value="save" class="btn btn-sm">Save<span class="hide-sm">draft</span></button>
+          <button type="submit" name="action" value="review" class="btn btn-sm btn-primary">Review &amp; publish</button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="composer-side" aria-label="Checklist and preview">
+      <div id="checklist-region">{% include "research/composer/_checklist.html" %}</div>
+      <div class="preview-frame" id="preview">
+        <p class="preview-label">{% icon "eye" 14 %} Live preview, using the same layout readers see</p>
+        <div id="preview-region" aria-live="off">{% include "research/composer/_preview.html" %}</div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/composer.js' %}" defer></script>{% endblock %}

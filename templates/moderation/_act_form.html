@@ -1,0 +1,16 @@
+{% load proof %}<form method="post" action="{% url 'moderation:act' %}" class="queue-actions">
+  {% csrf_token %}
+  {% if report %}<input type="hidden" name="report" value="{{ report.pk }}">{% endif %}
+  <input type="hidden" name="target_type" value="{{ target_type }}">
+  <input type="hidden" name="target_id" value="{{ target_id }}">
+  <label for="reason-{{ prefix }}-{{ target_type }}-{{ form_id }}" class="small">Reason (recorded in the audit log)</label>
+  <textarea id="reason-{{ prefix }}-{{ target_type }}-{{ form_id }}" name="reason" rows="2" required maxlength="1000"></textarea>
+  <div class="btn-row">
+    {% if hidden %}
+      <button class="btn btn-sm" type="submit" name="action" value="restore">{% icon "undo" 14 %} Restore</button>
+    {% else %}
+      <button class="btn btn-sm btn-danger" type="submit" name="action" value="hide">{% icon "eye" 14 %} Hide</button>
+    {% endif %}
+    {% if report %}<button class="btn btn-sm" type="submit" name="action" value="resolve">{% icon "check" 14 %} Resolve without action</button>{% endif %}
+  </div>
+</form>

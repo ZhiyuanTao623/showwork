@@ -1,0 +1,67 @@
+# Example single-server deployment: PostgreSQL + the app + (optionally) Caddy for HTTPS.
+#
+#   cp .env.example .env        # then edit every value marked CHANGE_ME
+#   docker compose up -d --build
+#   docker compose exec web python manage.py createsuperuser
+#
+# With a domain pointing at this server, enable automatic HTTPS:
+#   docker compose --profile https up -d
+#
+# Persistent state lives in two named volumes: pgdata (database) and media
+# (uploaded files). Back up both. See docs/deployment.md.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: proof
+      POSTGRES_USER: proof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proof -d proof"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PROOF_MODE: production
+      # POSTGRES_PASSWORD must be URL-safe (letters, digits, - and _) for this URL.
+      DATABASE_URL: postgres://proof:${POSTGRES_PASSWORD}@db:5432/proof
+      PROOF_MEDIA_ROOT: /data/media
+    volumes:
+      - media:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Bound to localhost: put a TLS-terminating proxy in front (the caddy profile below).
+      - "127.0.0.1:8000:8000"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      PROOF_DOMAIN: ${PROOF_DOMAIN:?Set PROOF_DOMAIN in .env to use the https profile}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

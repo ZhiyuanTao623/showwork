@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Not allowed · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="notice-page">
+    <span class="icon-wrap">{% icon "lock" 26 %}</span>
+    <h1>Not allowed</h1>
+    <p>You don't have permission to do that. If you think this is a mistake, make sure you are signed in to the right account.</p>
+    <p><a class="btn" href="{% url 'research:explore' %}">Go to Explore</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% load proof %}<article class="artifact" id="{{ m.anchor }}">
+  <div>
+    <div class="artifact-head">
+      <span class="artifact-label">{{ m.display_label }}</span>
+      {% if m.role == "extra" %}<span class="chip">{{ m.kind_label }}</span>{% endif %}
+      {% if m.is_upload %}<span class="chip chip-ok" title="Stored on this platform with a checksum">{% icon "file" 12 %} Uploaded</span>{% elif m.is_external %}<span class="chip" title="Hosted elsewhere; may change or disappear">{% icon "link" 12 %} External link</span>{% endif %}
+    </div>
+    <p class="artifact-facts">
+      {% if m.is_upload %}{% if m.display_label != m.stored_file.original_name %}<span class="mono">{{ m.stored_file.original_name }}</span> · {% endif %}{% if m.ready %}{{ m.stored_file.size|filesizeformat }}{% endif %}{% if m.format_label %} · {{ m.format_label }}{% endif %}
+      {% elif m.is_external %}<span class="mono">{{ m.host|default:m.url }}</span>{% if m.format_label %} · {{ m.format_label }}{% endif %}{% endif %}
+      {% if m.revision %} · {{ m.revision_label }} <span class="mono">{{ m.revision }}</span>{% endif %}
+      {% if m.license %} · License: {{ m.license }}{% endif %}
+    </p>
+    {% if m.caption %}<p class="artifact-caption">{{ m.caption }}</p>{% endif %}
+    {% if m.is_upload and m.ready and m.stored_file.sha256 %}<p class="checksum">SHA-256 <code>{{ m.stored_file.sha256 }}</code></p>{% endif %}
+    {% if m.is_external %}<p class="artifact-note">{% icon "info" 13 %}<span>External resource{% if not m.revision %} without a pinned revision{% endif %}: it can change or disappear.</span></p>{% endif %}
+    {% if m.unsafe_to_load %}<p class="artifact-note warn">{% icon "alert" 13 %}<span>This format can execute code when loaded. Inspect it in an isolated environment.</span></p>{% endif %}
+    {% if not m.ready %}<p class="artifact-note warn">{% icon "alert" 13 %}<span>{% if m.is_upload %}Upload not finished.{% else %}Link is not a valid HTTPS URL yet.{% endif %}</span></p>{% endif %}
+  </div>
+  <div class="artifact-action">
+    {% if m.href %}
+      {% if m.is_upload %}
+        <a class="btn" href="{{ m.href }}" download>{% icon "download" %} {{ m.action_label }}</a>
+      {% else %}
+        <a class="btn" href="{{ m.href }}" rel="noopener noreferrer nofollow ugc">{% icon "external" %} {{ m.action_label }}</a>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% if m.table %}
+  <details class="table-preview extra">
+    <summary>Preview first rows</summary>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="First rows of {{ m.display_label }}">
+      <table>
+        <thead><tr>{% for h in m.table.header %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in m.table.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="muted small table-note">Showing {{ m.table.rows|length }} row{{ m.table.rows|length|pluralize }}{% if m.table.more_rows %} (more in the file){% endif %} and {{ m.table.header|length }} of {{ m.table.total_columns }} column{{ m.table.total_columns|pluralize }}. Download the file for the complete data.</p>
+  </details>
+  {% endif %}
+  {% if m.viewer_html %}<div class="extra">{{ m.viewer_html }}</div>{% endif %}
+</article>

@@ -1,0 +1,82 @@
+{% load proof %}{% with mid=m.id|stringformat:"s" %}
+<li class="material{% if show_errors and m.stored_file and not m.stored_file.is_ready %} has-error{% endif %}" id="mat-{{ m.id }}"
+    data-material="{{ m.id }}" data-upload-url="{% url 'research:material_upload' draft.pk m.id %}">
+  <div class="material-top">
+    <span class="material-name">{% if m.role == "extra" %}Material{% else %}{{ m.role|role_label }}{% endif %} {{ forloop.counter }}</span>
+    <div class="material-tools">
+      <button type="submit" class="icon-btn" name="action" value="up:{{ m.id }}" aria-label="Move {{ m.role|role_label|lower }} {{ forloop.counter }} up"{% if forloop.first %} disabled{% endif %}>{% icon "up" %}</button>
+      <button type="submit" class="icon-btn" name="action" value="down:{{ m.id }}" aria-label="Move {{ m.role|role_label|lower }} {{ forloop.counter }} down"{% if forloop.last %} disabled{% endif %}>{% icon "down" %}</button>
+      <button type="submit" class="icon-btn remove" name="action" value="remove:{{ m.id }}" data-confirm-if-filled aria-label="Remove {{ m.role|role_label|lower }} {{ forloop.counter }}">{% icon "trash" 14 %} Remove</button>
+    </div>
+  </div>
+
+  {% if m.role == "extra" %}
+  <div class="material-grid two">
+    <div class="field">
+      <label for="m-{{ mid }}-kind">Kind</label>
+      <select id="m-{{ mid }}-kind" name="m-{{ mid }}-kind">
+        {% for value, label in kind_choices %}<option value="{{ value }}"{% if m.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      {% material_error errors m "kind" %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="segmented" role="radiogroup" aria-label="Source for {{ m.role|role_label|lower }} {{ forloop.counter }}">
+    <label><input type="radio" name="m-{{ mid }}-source" value="file"{% if m.source == "file" %} checked{% endif %}>{% icon "upload" 14 %} Upload file</label>
+    <label><input type="radio" name="m-{{ mid }}-source" value="link"{% if m.source == "link" %} checked{% endif %}>{% icon "link" 14 %} HTTPS link</label>
+  </div>
+
+  <div class="source-pane source-file">
+    <div class="file-drop">
+      <div class="file-status" id="file-status-{{ mid }}" aria-live="polite">{% include "research/composer/_file_status.html" %}</div>
+      <label class="btn btn-sm file-button" for="m-{{ mid }}-file">{% icon "upload" 14 %} {% if m.stored_file %}Replace file{% else %}Choose file{% endif %}<span class="visually-hidden"> for {{ m.role|role_label|lower }} {{ forloop.counter }}</span></label>
+      <input type="file" class="file-input" id="m-{{ mid }}-file" name="m-{{ mid }}-file" data-upload>
+      <span class="drop-hint small muted">or drop it here</span>
+    </div>
+    {% material_error errors m "file" %}
+  </div>
+
+  <div class="source-pane source-link">
+    <div class="material-grid two">
+      <div class="field">
+        <label for="m-{{ mid }}-url">Link</label>
+        <input type="url" inputmode="url" id="m-{{ mid }}-url" name="m-{{ mid }}-url" value="{{ m.url }}" placeholder="https://" maxlength="2000">
+        {% material_error errors m "url" %}
+      </div>
+      <div class="field">
+        <label for="m-{{ mid }}-revision">{{ m.revision_label }}{% if m.role == "weights" %} <span class="req">required</span>{% elif m.role == "code" %} <span class="optional">recommended</span>{% else %} <span class="optional">optional</span>{% endif %}</label>
+        <input type="text" id="m-{{ mid }}-revision" name="m-{{ mid }}-revision" value="{{ m.revision }}" maxlength="200"
+               placeholder="{% if m.role == 'code' %}e.g. a1b2c3d or v1.2.0{% elif m.role == 'weights' %}e.g. commit hash or tag{% else %}e.g. v3 or 2026-12-01{% endif %}">
+        {% material_error errors m "revision" %}
+      </div>
+    </div>
+  </div>
+
+  <div class="material-grid two">
+    <div class="field">
+      <label for="m-{{ mid }}-label">Label</label>
+      <input type="text" id="m-{{ mid }}-label" name="m-{{ mid }}-label" value="{{ m.label }}" maxlength="200"
+             placeholder="{% if m.role == 'data' %}e.g. Per-run loss curves{% elif m.role == 'code' %}e.g. Training and analysis code{% elif m.role == 'weights' %}e.g. Fine-tuned checkpoint{% else %}e.g. Slides from lab meeting{% endif %}">
+    </div>
+    <div class="field">
+      <label for="m-{{ mid }}-caption">{% if m.role == "data" %}Scope and format{% else %}Short description{% endif %} <span class="optional">optional</span></label>
+      <input type="text" id="m-{{ mid }}-caption" name="m-{{ mid }}-caption" value="{{ m.caption }}" maxlength="2000"
+             placeholder="{% if m.role == 'data' %}e.g. 5 seeds × 10k steps, one row per step{% elif m.role == 'code' %}e.g. run analyze.py on the CSV{% else %}What a reader will find here{% endif %}">
+    </div>
+  </div>
+  <details class="material-more">
+    <summary class="small muted">License and format</summary>
+    <div class="material-grid two">
+      <div class="field">
+        <label for="m-{{ mid }}-license">License <span class="optional">optional</span></label>
+        <input type="text" id="m-{{ mid }}-license" name="m-{{ mid }}-license" value="{{ m.license }}" maxlength="100" placeholder="e.g. CC-BY-4.0, MIT">
+      </div>
+      <div class="field">
+        <label for="m-{{ mid }}-format">Format <span class="optional">optional</span></label>
+        <input type="text" id="m-{{ mid }}-format" name="m-{{ mid }}-format" value="{{ m.format }}" maxlength="40" placeholder="Detected from the file name">
+      </div>
+    </div>
+  </details>
+</li>
+{% endwith %}

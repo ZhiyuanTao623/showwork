@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Create an account · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-page">
+    <h1>Create an account</h1>
+    <p class="lede">You need an account to publish or join a discussion. Reading and downloading never require one.</p>
+    <form method="post" class="form-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "accounts/_form_fields.html" %}
+      <button type="submit" class="btn btn-primary" data-once>Create account</button>
+    </form>
+    <p class="alt">Already have an account? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

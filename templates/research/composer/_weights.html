@@ -1,0 +1,75 @@
+{% load proof %}<fieldset class="weights-fieldset">
+  <legend><h3>{% icon "model" %} Model weights <span class="req">choose one</span></h3></legend>
+  <p class="help">Tell readers how to get the model, or why they can't. Data and code are required either way.</p>
+  {% field_error errors "weights_policy" %}
+  <div class="choice-cards">
+    {% for value, label in weights_choices %}
+      <label class="choice">
+        <input type="radio" name="weights_policy" value="{{ value }}"{% if draft.weights_policy == value %} checked{% endif %}>
+        <span class="choice-title">{{ label }}</span>
+        <span class="choice-help">{% if value == "new" %}You trained or fine-tuned it: share the checkpoint.{% elif value == "existing" %}Someone else's public weights: point to the exact revision.{% elif value == "restricted" %}API-only or licensed: explain what can't be shared.{% else %}e.g. a statistical analysis of existing outputs.{% endif %}</span>
+      </label>
+    {% endfor %}
+  </div>
+
+  <div class="weights-pane pane-new">
+    {% field_error errors "weights_materials" %}
+    {% if materials.weights %}<ol class="materials">{% for m in materials.weights %}{% include "research/composer/_material_row.html" %}{% endfor %}</ol>{% endif %}
+    <div class="add-row">
+      <button type="submit" class="btn btn-sm" name="action" value="add:weights:link">{% icon "link" 14 %} Add weights link</button>
+      <button type="submit" class="btn btn-sm btn-quiet" name="action" value="add:weights:file">{% icon "upload" 14 %} Upload checkpoint</button>
+    </div>
+    <p class="help">For large checkpoints, a model registry link with a pinned revision is best.</p>
+    <label class="checkbox"><input type="checkbox" name="weights_is_adapter" value="1"{% if draft.weights_is_adapter %} checked{% endif %}> This is an adapter (e.g. LoRA) on top of a base model</label>
+    <div class="field adapter-field" id="field-weights_base_model">
+      <label for="id_weights_base_model">Base model identifier <span class="req">required for adapters</span></label>
+      <input type="text" id="id_weights_base_model" name="weights_base_model" value="{{ draft.weights_base_model }}" maxlength="200" placeholder="e.g. org/base-model@revision">
+      {% field_error errors "weights_base_model" %}
+    </div>
+  </div>
+
+  <div class="weights-pane pane-model">
+    <div class="material-grid two">
+      <div class="field" id="field-weights_model_id">
+        <label for="id_weights_model_id">Model <span class="req">required</span></label>
+        <input type="text" id="id_weights_model_id" name="weights_model_id" value="{{ draft.weights_model_id }}" maxlength="200" placeholder="e.g. org/model-name">
+        {% field_error errors "weights_model_id" %}
+      </div>
+      <div class="field" id="field-weights_revision">
+        <label for="id_weights_revision">Revision or version <span class="req">required</span></label>
+        <input type="text" id="id_weights_revision" name="weights_revision" value="{{ draft.weights_revision }}" maxlength="200" placeholder="commit, tag or snapshot date">
+        {% field_error errors "weights_revision" %}
+      </div>
+    </div>
+  </div>
+
+  <div class="weights-pane pane-existing">
+    <div class="field" id="field-weights_url">
+      <label for="id_weights_url">Link to the original weights <span class="req">required</span></label>
+      <input type="url" inputmode="url" id="id_weights_url" name="weights_url" value="{{ draft.weights_url }}" maxlength="2000" placeholder="https://">
+      {% field_error errors "weights_url" %}
+    </div>
+  </div>
+
+  <div class="weights-pane pane-restricted">
+    <div class="field" id="field-weights_access">
+      <label for="id_weights_access">Access conditions <span class="req">required</span></label>
+      <textarea id="id_weights_access" name="weights_access" rows="2" maxlength="3000" placeholder="e.g. Available through the vendor API under its terms of service.">{{ draft.weights_access }}</textarea>
+      {% field_error errors "weights_access" %}
+    </div>
+    <div class="field" id="field-weights_restriction">
+      <label for="id_weights_restriction">What can't be shared, and why <span class="req">required</span></label>
+      <textarea id="id_weights_restriction" name="weights_restriction" rows="2" maxlength="3000" placeholder="e.g. Weights are proprietary; we share prompts, outputs and analysis code.">{{ draft.weights_restriction }}</textarea>
+      {% field_error errors "weights_restriction" %}
+    </div>
+    <p class="help">Readers will see “Weights restricted” on the card and page.</p>
+  </div>
+
+  <div class="weights-pane pane-none">
+    <div class="field" id="field-weights_none_reason">
+      <label for="id_weights_none_reason">Why no model is involved <span class="req">required</span></label>
+      <input type="text" id="id_weights_none_reason" name="weights_none_reason" value="{{ draft.weights_none_reason }}" maxlength="3000" placeholder="e.g. Statistical analysis of existing benchmark outputs.">
+      {% field_error errors "weights_none_reason" %}
+    </div>
+  </div>
+</fieldset>

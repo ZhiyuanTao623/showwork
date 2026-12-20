@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Discard draft · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <h1>Discard this draft?</h1>
+    <p class="lede">{% if draft.is_revision %}The published versions are not affected; only this unpublished revision is removed.{% else %}This permanently deletes the draft and any files that are not part of a published version.{% endif %}</p>
+  </header>
+  {% if draft.insight %}<p class="panel">“{{ draft.insight }}”</p>{% endif %}
+  <form method="post" class="btn-row">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">{% icon "trash" %} Discard draft</button>
+    <a class="btn" href="{{ draft.get_absolute_url }}">Keep editing</a>
+  </form>
+</div>
+{% endblock %}

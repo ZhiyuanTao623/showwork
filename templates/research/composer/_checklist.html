@@ -1,0 +1,13 @@
+{% load proof %}{% with count=issues|length %}
+<div class="checklist{% if not issues %} ready{% endif %}" id="checklist">
+  {% if issues %}
+    <h2>{% icon "info" 16 %} {{ count }} thing{{ count|pluralize }} to add before publishing</h2>
+    <ul>
+      {% for issue in issues %}<li><a href="#{{ issue.anchor }}">{{ issue.message }}</a></li>{% endfor %}
+    </ul>
+  {% else %}
+    <h2>{% icon "check" 16 %} Ready to review</h2>
+    <p>Everything required is in place. Review exactly what will be public, then publish.</p>
+  {% endif %}
+</div>
+{% endwith %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Report content · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <h1>Report {% if target_type == "discovery" %}a discovery{% elif target_type == "thread" %}a post{% else %}a reply{% endif %}</h1>
+    <p class="lede">Reports go to the moderators. They are for policy problems such as spam, abuse or exposed personal data, not for scientific disagreement; use a challenge thread for that.</p>
+  </header>
+  <div class="panel">
+    {% if target_type == "discovery" %}
+      <p class="small muted">Discovery by @{{ target.owner.username }}</p>
+      <p><strong>{{ target.current_version.insight }}</strong></p>
+    {% else %}
+      <p class="small muted">Post by @{{ target.author.username }}</p>
+      <p>{{ target.body|truncatechars:400 }}</p>
+    {% endif %}
+  </div>
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <fieldset class="field">
+      <legend class="field-label"><strong>Reason</strong></legend>
+      {% for value, label in reasons %}
+        <label class="checkbox"><input type="radio" name="reason" value="{{ value }}" required{% if selected == value %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="field">
+      <label for="id_details">Details <span class="optional">optional</span></label>
+      <textarea id="id_details" name="details" rows="4" maxlength="2000">{{ details }}</textarea>
+    </div>
+    {% if error %}<p class="field-error" role="alert">{% icon "alert" 14 %} {{ error }}</p>{% endif %}
+    <div class="btn-row spaced">
+      <button class="btn btn-primary" type="submit" data-once>{% icon "flag" %} Send report</button>
+      <a class="btn btn-quiet" href="{{ target.get_absolute_url }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

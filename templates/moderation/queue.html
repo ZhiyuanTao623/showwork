@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Moderation queue · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block messages_width %}{% endblock %}
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <p class="eyebrow">Staff only</p>
+    <h1>Moderation</h1>
+    <p class="lede">Hide, restore or resolve reports. Every action requires a reason and is kept in the audit log.</p>
+  </header>
+  <div class="dash-grid">
+    <div>
+      <section class="panel" aria-labelledby="open-heading">
+        <h2 id="open-heading">{% icon "flag" %} Open reports ({{ open_reports|length }})</h2>
+        {% for report in open_reports %}
+          <article class="queue-item">
+            <div class="row-meta">
+              <strong>{{ report.get_reason_display }}</strong>
+              <span>{{ report.target_type|capfirst }}</span>
+              <span>reported by @{{ report.reporter.username|default:"deleted" }}</span>
+              <span>{{ report.created_at|date:"M j, H:i" }}</span>
+            </div>
+            {% if report.details %}<p class="small">{{ report.details }}</p>{% endif %}
+            {% with target=report.target %}
+              {% if report.target_type == "discovery" %}
+                <blockquote>{{ target.current_version.insight }}<br><span class="small muted">by @{{ target.owner.username }}{% if target.is_hidden %} · currently hidden{% endif %}</span></blockquote>
+                <p class="small"><a href="{{ target.get_absolute_url }}">Open discovery</a></p>
+                {% include "moderation/_act_form.html" with target_type="discovery" target_id=target.public_id hidden=target.is_hidden form_id=report.pk prefix="report" %}
+              {% else %}
+                <blockquote>{% if target.is_deleted %}<em>Deleted by its author.</em>{% else %}{{ target.body|truncatechars:500 }}{% endif %}<br><span class="small muted">by @{{ target.author.username }}{% if target.is_hidden %} · currently hidden{% endif %}</span></blockquote>
+                <p class="small"><a href="{{ target.get_absolute_url }}">Open in context</a></p>
+                {% include "moderation/_act_form.html" with target_type=report.target_type target_id=target.pk hidden=target.is_hidden form_id=report.pk prefix="report" %}
+              {% endif %}
+            {% endwith %}
+          </article>
+        {% empty %}
+          <p class="empty-inline">No open reports.</p>
+        {% endfor %}
+      </section>
+
+      <section class="panel" aria-labelledby="hidden-heading">
+        <h2 id="hidden-heading">{% icon "shield" %} Hidden content</h2>
+        {% for d in hidden_discoveries %}
+          <article class="queue-item">
+            <div class="row-meta"><strong>Discovery</strong><span>by @{{ d.owner.username }}</span><span>hidden {{ d.hidden_at|date:"M j, H:i" }}</span></div>
+            <blockquote>{{ d.current_version.insight }}</blockquote>
+            <p class="small">Reason: {{ d.hidden_reason }} · <a href="{{ d.get_absolute_url }}">Open</a></p>
+            {% include "moderation/_act_form.html" with target_type="discovery" target_id=d.public_id hidden=True form_id=d.public_id prefix="hidden" %}
+          </article>
+        {% endfor %}
+        {% for t in hidden_threads %}
+          <article class="queue-item">
+            <div class="row-meta"><strong>Thread</strong><span>by @{{ t.author.username }}</span></div>
+            <blockquote>{{ t.body|truncatechars:300 }}</blockquote>
+            <p class="small"><a href="{{ t.get_absolute_url }}">Open in context</a></p>
+            {% include "moderation/_act_form.html" with target_type="thread" target_id=t.pk hidden=True form_id=t.pk prefix="hidden" %}
+          </article>
+        {% endfor %}
+        {% for r in hidden_replies %}
+          <article class="queue-item">
+            <div class="row-meta"><strong>Reply</strong><span>by @{{ r.author.username }}</span></div>
+            <blockquote>{{ r.body|truncatechars:300 }}</blockquote>
+            <p class="small"><a href="{{ r.get_absolute_url }}">Open in context</a></p>
+            {% include "moderation/_act_form.html" with target_type="reply" target_id=r.pk hidden=True form_id=r.pk prefix="hidden" %}
+          </article>
+        {% endfor %}
+        {% if not hidden_discoveries and not hidden_threads and not hidden_replies %}<p class="empty-inline">Nothing is hidden.</p>{% endif %}
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="log-heading">
+      <h2 id="log-heading">{% icon "history" %} Audit log</h2>
+      {% if events %}
+        <ul class="list-plain">
+          {% for e in events %}
+            <li class="row-item">
+              <span class="row-title">{{ e.get_action_display }}{% if e.discovery %} · discovery {{ e.discovery.public_id }}{% elif e.thread %} · thread #{{ e.thread_id }}{% elif e.reply %} · reply #{{ e.reply_id }}{% endif %}</span>
+              <div class="row-meta"><span>@{{ e.actor.username|default:"deleted" }}</span><span>{{ e.created_at|date:"M j, Y, H:i" }}</span></div>
+              <p class="snippet small">{{ e.reason }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-inline">No moderation activity yet.</p>
+      {% endif %}
+      <p class="small"><a href="{% url 'admin:index' %}">Open the admin</a> for full records.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

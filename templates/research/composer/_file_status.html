@@ -1,0 +1,9 @@
+{% load proof %}{% if m.stored_file %}
+  {% if m.stored_file.is_ready %}
+    <p class="file-ready"><span class="status-ok">{% icon "check" 14 %} Uploaded</span> <strong>{{ m.stored_file.original_name }}</strong> <span class="muted">{{ m.stored_file.size|filesizeformat }} · SHA-256 <span class="mono">{{ m.stored_file.sha256|short_hash }}…</span></span> <a href="{% url 'research:draft_file' draft.pk m.id %}" class="small">Download</a></p>
+  {% else %}
+    <p class="status-bad">{% icon "alert" 14 %} The upload of {{ m.stored_file.original_name }} did not finish. Choose the file again to retry.</p>
+  {% endif %}
+{% else %}
+  <p class="muted">No file yet. Up to {{ max_upload }}.</p>
+{% endif %}

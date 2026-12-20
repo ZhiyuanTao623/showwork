@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}{{ person.public_name }} (@{{ person.username }}) · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block description %}Discoveries published by @{{ person.username }} on {{ PROOF_SITE_NAME }}.{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="profile-head">
+    <h1>{{ person.display_name|default:person.username }}</h1>
+    <p class="handle">@{{ person.username }}{% if person.is_synthetic %} <span class="chip chip-warn">Synthetic example account</span>{% endif %}</p>
+    {% if person.bio %}<p class="bio">{{ person.bio|plaintext }}</p>{% endif %}
+    <p class="meta">
+      {% if person.link %}<a href="{{ person.link }}" rel="noopener noreferrer nofollow ugc me">{% icon "external" 14 %} {{ person.link|cut:"https://"|truncatechars:60 }}</a><span class="sep" aria-hidden="true">·</span>{% endif %}
+      <span>Joined {{ person.date_joined|date:"F Y" }}</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>{{ discoveries|length }} public discover{{ discoveries|length|pluralize:"y,ies" }}</span>
+    </p>
+    {% if user == person %}<p class="small"><a href="{% url 'accounts:profile_edit' %}">{% icon "edit" 13 %} Edit profile</a> · <a href="{% url 'accounts:dashboard' %}">Drafts and notifications</a></p>{% endif %}
+  </header>
+  {% if discoveries %}
+    <ol class="feed">{% for d in discoveries %}<li>{% include "research/_discovery_card.html" %}</li>{% endfor %}</ol>
+  {% else %}
+    <p class="empty-inline">No public discoveries yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

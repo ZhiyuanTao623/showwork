@@ -1,0 +1,30 @@
+{% load static %}<link rel="stylesheet" href="{% static 'synthetic_example/viewer.css' %}">
+<div class="sx-viewer" role="group" aria-labelledby="{{ anchor }}-sx-title">
+  <p class="sx-title" id="{{ anchor }}-sx-title"><strong>Optional viewer for this schema</strong> · Synthetic example · computed from this CSV ({{ s.total }} rows)</p>
+  <fieldset class="sx-toggle">
+    <legend class="visually-hidden">How queries are weighted</legend>
+    <label><input type="radio" name="{{ anchor }}-sx" value="per-query" checked> Per query</label>
+    <label><input type="radio" name="{{ anchor }}-sx" value="equal"> Equal group weights</label>
+  </fieldset>
+  <div class="sx-panel sx-panel-per-query">
+    <table class="sx-table">
+      <caption>Every query counts once</caption>
+      <thead><tr><th scope="col">Model</th><th scope="col">Recall@1</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A</th><td data-metric="a-per-query">{% widthratio s.a_per_query 1 100 %}%</td></tr>
+        <tr><th scope="row">B</th><td data-metric="b-per-query">{% widthratio s.b_per_query 1 100 %}%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sx-panel sx-panel-equal">
+    <table class="sx-table">
+      <caption>Common and rare groups count equally</caption>
+      <thead><tr><th scope="col">Model</th><th scope="col">Recall@1</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A</th><td data-metric="a-equal">{% widthratio s.a_equal_groups 1 100 %}%</td></tr>
+        <tr><th scope="row">B</th><td data-metric="b-equal">{% widthratio s.b_equal_groups 1 100 %}%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sx-groups">Groups: {% for name, g in groups %}{{ name }} n={{ g.n }} (A {{ g.a }} hits, B {{ g.b }} hits){% if not forloop.last %}; {% endif %}{% endfor %}. Both weightings are shown; the viewer does not pick a winner.</p>
+</div>

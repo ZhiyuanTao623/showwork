@@ -1,0 +1,94 @@
+{% load proof %}{% with c=doc.content %}
+<section class="evidence" id="evidence" aria-labelledby="evidence-heading{{ doc.is_preview|yesno:'-preview,' }}">
+  <h2 class="section-label" id="evidence-heading{{ doc.is_preview|yesno:'-preview,' }}">Evidence</h2>
+
+  <div class="evidence-group" id="data">
+    <h3>{% icon "data" %} Experimental data</h3>
+    {% for m in doc.data %}{% include "research/_artifact.html" %}{% empty %}<p class="muted small">{% if doc.is_preview %}No data added yet.{% else %}No data.{% endif %}</p>{% endfor %}
+  </div>
+
+  <div class="evidence-group" id="code">
+    <h3>{% icon "code" %} Code</h3>
+    {% for m in doc.code %}{% include "research/_artifact.html" %}{% empty %}<p class="muted small">{% if doc.is_preview %}No code added (optional). The page will say “No code shared”.{% else %}No code shared with this discovery.{% endif %}</p>{% endfor %}
+  </div>
+
+  <div class="evidence-group" id="weights">
+    <h3>{% icon "model" %} Model weights</h3>
+    {% if c.weights_policy == "new" %}
+      <div class="weights-card">
+        <strong>New or fine-tuned model</strong>{% if c.weights_is_adapter %} · adapter for <span class="mono">{{ c.weights_base_model|default:"(base model not given)" }}</span>{% endif %}
+      </div>
+      {% for m in doc.weights %}{% include "research/_artifact.html" %}{% empty %}<p class="muted small">No checkpoint added yet.</p>{% endfor %}
+    {% elif c.weights_policy == "existing" %}
+      <div class="artifact" id="weights-existing">
+        <div>
+          <div class="artifact-head"><span class="artifact-label">Existing public model</span><span class="chip">External link</span></div>
+          <p class="artifact-facts"><span class="mono">{{ c.weights_model_id|default:"(model not given)" }}</span>{% if c.weights_revision %} · Revision <span class="mono">{{ c.weights_revision }}</span>{% endif %}</p>
+          <p class="artifact-note">{% icon "info" 13 %}<span>Original weights hosted elsewhere. External resources can change or disappear.</span></p>
+        </div>
+        <div class="artifact-action">{% if c.weights_url_is_valid %}<a class="btn" href="{{ c.weights_url }}" rel="noopener noreferrer nofollow ugc">{% icon "external" %} Open model</a>{% endif %}</div>
+      </div>
+    {% elif c.weights_policy == "restricted" %}
+      <div class="weights-card restricted">
+        <span class="chip chip-warn">{% icon "lock" 13 %} Weights restricted</span>
+        <dl>
+          <dt>Model</dt><dd class="mono">{{ c.weights_model_id|default:"—" }}</dd>
+          <dt>Version</dt><dd class="mono">{{ c.weights_revision|default:"—" }}</dd>
+          <dt>Access</dt><dd>{{ c.weights_access|default:"—"|plaintext }}</dd>
+          <dt>Not shared</dt><dd>{{ c.weights_restriction|default:"—"|plaintext }}</dd>
+        </dl>
+        <p class="artifact-note">{% icon "info" 13 %}<span>Declared by the author. These weights are not downloadable here.</span></p>
+      </div>
+    {% elif c.weights_policy == "none" %}
+      <div class="weights-card"><strong>No model involved.</strong> {{ c.weights_none_reason|plaintext }}</div>
+    {% else %}
+      <p class="muted small">Not specified yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="doc-section" id="conditions">
+  <h2>Under what conditions?</h2>
+  <div class="prose">{% if c.conditions %}{{ c.conditions|plaintext }}{% else %}<span class="muted">Not described yet.</span>{% endif %}</div>
+</section>
+
+<section class="doc-section" id="verification">
+  <h2>How can someone check this?</h2>
+  <div class="prose">{% if c.verification %}{{ c.verification|plaintext }}{% else %}<span class="muted">Not described yet.</span>{% endif %}</div>
+</section>
+
+{% if c.summary %}
+<section class="doc-section" id="summary">
+  <h2>Summary</h2>
+  <div class="prose">{{ c.summary|plaintext }}</div>
+</section>
+{% endif %}
+
+{% if doc.extras %}
+<section class="doc-section" id="materials">
+  <h2>Additional materials</h2>
+  {% for m in doc.extras %}{% include "research/_artifact.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if c.limitations %}
+<section class="doc-section" id="limitations">
+  <h2>Limitations</h2>
+  <div class="prose">{{ c.limitations|plaintext }}</div>
+</section>
+{% endif %}
+
+{% if c.open_questions %}
+<section class="doc-section" id="open-questions">
+  <h2>Open questions</h2>
+  <div class="prose">{{ c.open_questions|plaintext }}</div>
+</section>
+{% endif %}
+
+{% if c.citation_lines %}
+<section class="doc-section" id="references">
+  <h2>References and related links</h2>
+  <ul class="references">{% for line in c.citation_lines %}<li>{{ line|urlize }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endwith %}

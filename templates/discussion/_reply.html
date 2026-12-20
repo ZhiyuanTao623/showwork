@@ -1,0 +1,39 @@
+{% load proof %}<li class="reply" id="{{ r.anchor }}">
+  {% if r.parent and r.parent.is_readable %}<p class="in-reply-to">{% icon "reply" 12 %} replying to @{{ r.parent.author.username }}</p>{% endif %}
+  {% if r.is_deleted %}
+    <p class="tombstone">This reply was deleted by its author.</p>
+  {% elif r.is_hidden %}
+    <p class="tombstone">This reply was hidden by moderators.</p>
+  {% else %}
+    <div class="post-body">{{ r.body|plaintext }}</div>
+  {% endif %}
+  <div class="post-meta">
+    {% if r.is_readable %}
+      <a href="{{ r.author.get_absolute_url }}">@{{ r.author.username }}</a>
+      {% if r.author_id == discovery.owner_id %}<span class="badge-author">Author</span>{% endif %}
+      <span class="sep" aria-hidden="true">·</span>
+    {% endif %}
+    <time datetime="{{ r.created_at|date:'c' }}" data-local="datetime">{{ r.created_at|date:"M j, Y, H:i" }} UTC</time>
+    <span class="sep" aria-hidden="true">·</span>
+    <a href="#{{ r.anchor }}" data-copy="{{ version_url }}#{{ r.anchor }}" data-copy-label="Link copied">Permalink</a>
+    {% if user.is_authenticated %}
+      {% if user.pk == r.author_id and not r.is_deleted %}
+        <form method="post" action="{% url 'discussion:delete_reply' r.pk %}" data-confirm="Delete your reply?">{% csrf_token %}<button type="submit" class="btn-link">Delete</button></form>
+      {% elif user.pk != r.author_id and r.is_readable %}
+        <a href="{% url 'moderation:report' 'reply' r.pk %}">Report</a>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% if user.is_authenticated and discovery.is_public and r.is_readable %}
+    <details class="reply-box">
+      <summary>{% icon "reply" 14 %} Reply to @{{ r.author.username }}</summary>
+      <form method="post" action="{% url 'discussion:create_reply' r.thread_id %}">
+        {% csrf_token %}
+        <input type="hidden" name="parent" value="{{ r.pk }}">
+        <label for="reply-r{{ r.pk }}" class="visually-hidden">Reply to @{{ r.author.username }}</label>
+        <textarea id="reply-r{{ r.pk }}" name="body" rows="3" maxlength="5000" required></textarea>
+        <div class="post-actions"><button class="btn btn-primary btn-sm" type="submit" data-once>Post reply</button></div>
+      </form>
+    </details>
+  {% endif %}
+</li>

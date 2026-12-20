@@ -1,0 +1,23 @@
+{% load proof %}{% with c=doc.content %}
+<header class="doc-header">
+  {% if doc.is_preview %}<p class="preview-flag">{% icon "eye" 13 %} Preview · not public yet</p>{% endif %}
+  {% if c.title %}<p class="doc-title">{{ c.title }}</p>{% endif %}
+  {% if doc.is_preview %}
+    <h2 class="insight{% if not c.insight %} placeholder{% endif %}">{% if c.insight %}{{ c.insight }}{% else %}Your one-sentence finding will appear here.{% endif %}</h2>
+  {% else %}
+    <h1 class="insight">{{ c.insight }}</h1>
+  {% endif %}
+  <p class="byline">
+    <a class="author" href="{{ doc.author.get_absolute_url }}">{{ doc.author.public_name }}</a>
+    {% if doc.author.display_name %}<span class="handle">@{{ doc.author.username }}</span>{% endif %}
+    {% if doc.author.is_synthetic %}<span class="chip chip-warn">Synthetic example</span>{% endif %}
+    <span class="sep" aria-hidden="true">·</span>
+    {% if doc.date %}<span>Published <time datetime="{{ doc.date|date:'c' }}">{{ doc.date|date:"F j, Y" }}</time></span>{% else %}<span>Not yet published</span>{% endif %}
+    <span class="sep" aria-hidden="true">·</span>
+    <span>Version {{ doc.number }}</span>
+  </p>
+  {% if c.tag_list %}
+    <ul class="tags" aria-label="Tags">{% for t in c.tag_list %}<li>{% if doc.is_preview %}<span class="tag">#{{ t }}</span>{% else %}<a class="tag" href="{% url 'research:explore' %}?tag={{ t|urlencode }}">#{{ t }}</a>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+</header>
+{% endwith %}

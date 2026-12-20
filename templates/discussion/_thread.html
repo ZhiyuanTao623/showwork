@@ -1,0 +1,54 @@
+{% load proof %}<article class="thread" id="{{ t.anchor }}" aria-labelledby="{{ t.anchor }}-label">
+  <header class="post-head">
+    <span class="kind kind-{{ t.kind }}" id="{{ t.anchor }}-label">{{ t.get_kind_display }}</span>
+    {% if t.is_self_reported %}<span class="small self-reported">Self-reported</span>{% endif %}
+    {% if t.material %}<span class="post-context">about <a href="#{{ t.material.anchor }}">{{ t.material.kind_label|lower }}: {{ t.material.display_label }}</a></span>{% endif %}
+  </header>
+
+  {% if t.is_deleted %}
+    <p class="tombstone">This post was deleted by its author.</p>
+  {% elif t.is_hidden %}
+    <p class="tombstone">This post was hidden by moderators.</p>
+  {% else %}
+    <div class="post-body">{{ t.body|plaintext }}</div>
+    {% if t.evidence_url %}<p class="small">{% icon "link" 13 %} <a href="{{ t.evidence_url }}" rel="noopener noreferrer nofollow ugc">Replication evidence</a> <span class="muted">(self-reported, not verified by the platform)</span></p>{% endif %}
+  {% endif %}
+
+  <footer class="post-meta">
+    {% if not t.is_deleted and not t.is_hidden %}
+      <a href="{{ t.author.get_absolute_url }}">@{{ t.author.username }}</a>
+      {% if t.author_id == discovery.owner_id %}<span class="badge-author">Author</span>{% endif %}
+      <span class="sep" aria-hidden="true">·</span>
+    {% endif %}
+    <time datetime="{{ t.created_at|date:'c' }}" data-local="datetime">{{ t.created_at|date:"M j, Y, H:i" }} UTC</time>
+    <span class="sep" aria-hidden="true">·</span>
+    <a href="#{{ t.anchor }}" data-copy="{{ version_url }}#{{ t.anchor }}" data-copy-label="Link copied">Permalink</a>
+    {% if user.is_authenticated %}
+      {% if user.pk == t.author_id and not t.is_deleted %}
+        <form method="post" action="{% url 'discussion:delete_thread' t.pk %}" data-confirm="Delete your post? Replies will stay visible.">{% csrf_token %}<button type="submit" class="btn-link">Delete</button></form>
+      {% elif user.pk != t.author_id and t.is_readable %}
+        <a href="{% url 'moderation:report' 'thread' t.pk %}">Report</a>
+      {% endif %}
+    {% endif %}
+  </footer>
+
+  {% with replies=t.replies.all %}
+    {% if replies %}
+      <ol class="replies" aria-label="Replies">
+        {% for r in replies %}{% include "discussion/_reply.html" %}{% endfor %}
+      </ol>
+    {% endif %}
+  {% endwith %}
+
+  {% if user.is_authenticated and discovery.is_public %}
+    <details class="reply-box">
+      <summary>{% icon "reply" 14 %} Reply</summary>
+      <form method="post" action="{% url 'discussion:create_reply' t.pk %}">
+        {% csrf_token %}
+        <label for="reply-{{ t.pk }}" class="visually-hidden">Reply to this thread</label>
+        <textarea id="reply-{{ t.pk }}" name="body" rows="3" maxlength="5000" required placeholder="Write a reply. Plain text; links are fine."></textarea>
+        <div class="post-actions"><button class="btn btn-primary btn-sm" type="submit" data-once>Post reply</button></div>
+      </form>
+    </details>
+  {% endif %}
+</article>

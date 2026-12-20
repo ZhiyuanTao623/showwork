@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Bad request · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="notice-page">
+    <span class="icon-wrap">{% icon "alert" 26 %}</span>
+    <h1>Bad request</h1>
+    <p>The request could not be understood. Please go back and try again.</p>
+    <p><a class="btn" href="{% url 'research:explore' %}">Go to Explore</a></p>
+  </div>
+</div>
+{% endblock %}

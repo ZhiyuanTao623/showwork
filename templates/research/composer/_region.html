@@ -1,0 +1,119 @@
+{% load proof %}
+<section class="c-section" id="section-find" aria-labelledby="h-find">
+  <h2 id="h-find"><span class="step" aria-hidden="true">1</span> What did you find?</h2>
+  <div class="field" id="field-insight">
+    <label for="id_insight">Insight <span class="req">required</span></label>
+    <p class="help" id="insight-help">One concise finding, ideally a single sentence. It is the headline readers see first. You don't need to explain why it happens.</p>
+    <textarea id="id_insight" name="insight" class="insight-input" rows="3" maxlength="300" data-counter="insight-counter"
+              aria-describedby="insight-help insight-counter"
+              placeholder="e.g. Doubling warmup to 4k steps removed the loss spike at step 2k in all 5 seeds we ran.">{{ draft.insight }}</textarea>
+    <p class="counter" id="insight-counter"><span data-count>{{ draft.insight|length }}</span>/300 characters</p>
+    {% field_error errors "insight" %}
+  </div>
+</section>
+
+<section class="c-section" id="section-evidence" aria-labelledby="h-evidence">
+  <h2 id="h-evidence"><span class="step" aria-hidden="true">2</span> Show the evidence</h2>
+  <p class="help">Uploads are stored unchanged with a SHA-256 checksum, up to {{ max_upload }} each. For anything larger, or another format, add an HTTPS link and pin a revision.</p>
+
+  <div class="evidence-block" id="section-data">
+    <h3>{% icon "data" %} Experimental data <span class="req">at least one</span></h3>
+    <p class="help">Raw observations, predictions, logs or measurements.</p>
+    {% field_error errors "data" %}
+    <ol class="materials">{% for m in materials.data %}{% include "research/composer/_material_row.html" %}{% endfor %}</ol>
+    <div class="add-row">
+      <button type="submit" class="btn btn-sm" name="action" value="add:data:file">{% icon "plus" 14 %} Add data file</button>
+      <button type="submit" class="btn btn-sm btn-quiet" name="action" value="add:data:link">{% icon "link" 14 %} Add data link</button>
+    </div>
+  </div>
+
+  <div class="evidence-block" id="section-code">
+    <h3>{% icon "code" %} Code <span class="optional">optional, recommended</span></h3>
+    <p class="help">Source files, an archive, or a repository link. For repositories, give the commit or release you ran. Without code, the page shows “No code shared”.</p>
+    {% field_error errors "code" %}
+    <ol class="materials">{% for m in materials.code %}{% include "research/composer/_material_row.html" %}{% endfor %}</ol>
+    <div class="add-row">
+      <button type="submit" class="btn btn-sm" name="action" value="add:code:link">{% icon "plus" 14 %} Add repository link</button>
+      <button type="submit" class="btn btn-sm btn-quiet" name="action" value="add:code:file">{% icon "upload" 14 %} Add code file</button>
+    </div>
+  </div>
+
+  <div class="evidence-block" id="section-weights">
+    {% include "research/composer/_weights.html" %}
+  </div>
+</section>
+
+<section class="c-section" id="section-check" aria-labelledby="h-check">
+  <h2 id="h-check"><span class="step" aria-hidden="true">3</span> How to check it</h2>
+  <div class="field" id="field-conditions">
+    <label for="id_conditions">Under what conditions? <span class="req">required</span></label>
+    <p class="help" id="conditions-help">The setup someone needs to interpret the observation: data, model size, hardware, sample size, software versions.</p>
+    <textarea id="id_conditions" name="conditions" rows="3" maxlength="5000" aria-describedby="conditions-help"
+              placeholder="e.g. 125M-parameter decoder on OpenWebText, batch 256, 5 seeds, PyTorch 2.5 on 8×A100.">{{ draft.conditions }}</textarea>
+    {% field_error errors "conditions" %}
+  </div>
+  <div class="field" id="field-verification">
+    <label for="id_verification">How can someone check this? <span class="req">required</span></label>
+    <p class="help" id="verification-help">Concrete steps using the artifacts above. Say what result to expect.</p>
+    <textarea id="id_verification" name="verification" rows="3" maxlength="5000" aria-describedby="verification-help"
+              placeholder="e.g. Run python plot_spikes.py runs.csv. Runs with warmup under 2k show a spike between steps 1.9k and 2.2k.">{{ draft.verification }}</textarea>
+    {% field_error errors "verification" %}
+  </div>
+</section>
+
+{% if draft.is_revision %}
+<section class="c-section" id="section-change" aria-labelledby="h-change">
+  <h2 id="h-change"><span class="step" aria-hidden="true">4</span> What changed?</h2>
+  <div class="field" id="field-change_note">
+    <label for="id_change_note">Change note <span class="req">required</span></label>
+    <p class="help" id="change-help">Shown in the version history, e.g. “Re-ran with 10 seeds; corrected the data file.”</p>
+    <input type="text" id="id_change_note" name="change_note" value="{{ draft.change_note }}" maxlength="300" aria-describedby="change-help">
+    {% field_error errors "change_note" %}
+  </div>
+</section>
+{% endif %}
+
+<details class="c-section c-more" id="section-more"{% if draft.title or draft.summary or draft.tags_text or draft.limitations or draft.open_questions or draft.citations or materials.extra %} open{% endif %}>
+  <summary><h2><span class="step" aria-hidden="true">+</span> Add anything else <span class="optional">optional</span> <span class="chev">{% icon "down" 18 %}</span></h2></summary>
+  <p class="help">Everything here is optional. A missing paper never limits who sees or shares your discovery.</p>
+
+  <div class="material-grid two">
+    <div class="field" id="field-title">
+      <label for="id_title">Title <span class="optional">optional</span></label>
+      <input type="text" id="id_title" name="title" value="{{ draft.title }}" maxlength="200" placeholder="A short label for the project">
+    </div>
+    <div class="field" id="field-tags">
+      <label for="id_tags">Tags <span class="optional">optional</span></label>
+      <input type="text" id="id_tags" name="tags_text" value="{{ draft.tags_text }}" maxlength="300" placeholder="e.g. optimization, transformers" aria-describedby="tags-help">
+      <p class="help" id="tags-help">Comma-separated, up to 8.</p>
+    </div>
+  </div>
+
+  <div class="evidence-block" id="section-extra">
+    <h3>{% icon "layers" %} Additional materials</h3>
+    <p class="help">Paper, slides, video, notebook, figure, audio, blog post, interactive demo or anything else, in the order you choose.</p>
+    {% if materials.extra %}<ol class="materials">{% for m in materials.extra %}{% include "research/composer/_material_row.html" %}{% endfor %}</ol>{% endif %}
+    <div class="add-row">
+      <button type="submit" class="btn btn-sm" name="action" value="add:extra:file">{% icon "plus" 14 %} Add material</button>
+      <button type="submit" class="btn btn-sm btn-quiet" name="action" value="add:extra:link">{% icon "link" 14 %} Add material link</button>
+    </div>
+  </div>
+
+  <div class="field" id="field-summary">
+    <label for="id_summary">Summary or abstract <span class="optional">optional</span></label>
+    <textarea id="id_summary" name="summary" rows="4" maxlength="10000">{{ draft.summary }}</textarea>
+  </div>
+  <div class="field" id="field-limitations">
+    <label for="id_limitations">Limitations <span class="optional">optional</span></label>
+    <textarea id="id_limitations" name="limitations" rows="3" maxlength="5000" placeholder="Where might this not hold?">{{ draft.limitations }}</textarea>
+  </div>
+  <div class="field" id="field-open_questions">
+    <label for="id_open_questions">Unanswered questions <span class="optional">optional</span></label>
+    <textarea id="id_open_questions" name="open_questions" rows="3" maxlength="5000" placeholder="What you can't explain yet, or would like others to test.">{{ draft.open_questions }}</textarea>
+  </div>
+  <div class="field" id="field-citations">
+    <label for="id_citations">References and related links <span class="optional">optional</span></label>
+    <p class="help" id="citations-help">One per line. Links become clickable.</p>
+    <textarea id="id_citations" name="citations" rows="3" maxlength="5000" aria-describedby="citations-help">{{ draft.citations }}</textarea>
+  </div>
+</details>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Withdraw discovery · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <p class="eyebrow"><a href="{{ discovery.get_absolute_url }}">← Back to the discovery</a></p>
+    <h1>Withdraw this discovery?</h1>
+  </header>
+  <div class="panel">
+    <p><strong>“{{ discovery.current_version.insight }}”</strong></p>
+    <ul>
+      <li>It disappears from Explore, search and your profile.</li>
+      <li>Every version link will show only a short withdrawal notice with your reason.</li>
+      <li>Files can no longer be downloaded from this platform, for any version.</li>
+      <li>Copies people already downloaded, and externally hosted links, <strong>cannot be recalled</strong>.</li>
+      <li>The record of what was published is kept for accountability. Withdrawal cannot be undone here.</li>
+    </ul>
+  </div>
+  <form method="post" class="publish-form">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_reason">Reason <span class="req">required</span></label>
+      <p class="help" id="reason-help">Shown publicly on the withdrawal notice.</p>
+      <textarea id="id_reason" name="reason" rows="3" maxlength="1000" required aria-describedby="reason-help">{{ reason }}</textarea>
+    </div>
+    <label class="checkbox"><input type="checkbox" name="confirm" required> I understand that withdrawal is public and that prior downloads cannot be recalled.</label>
+    {% if error %}<p class="field-error" role="alert">{% icon "alert" 14 %} {{ error }}</p>{% endif %}
+    <div class="btn-row spaced">
+      <button type="submit" class="btn btn-danger">Withdraw discovery</button>
+      <a class="btn" href="{{ discovery.get_absolute_url }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

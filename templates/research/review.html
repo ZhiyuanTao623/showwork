@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Review before publishing · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <p class="eyebrow"><a href="{{ draft.get_absolute_url }}">← Back to editing</a></p>
+    <h1>{% if draft.is_revision %}Review version {{ doc.number }}{% else %}Review and publish{% endif %}</h1>
+    <p class="lede">Below is exactly what will be public at a permanent link. Anyone can read it and download the files without an account.</p>
+  </header>
+
+  {% if error %}
+    <div class="callout callout-error" role="alert">{% icon "alert" %}<div><strong>Not published.</strong> {{ error }} Your draft is unchanged.</div></div>
+  {% endif %}
+
+  {% if blocking %}
+    <div class="callout callout-error" role="alert" id="problems">
+      {% icon "alert" %}
+      <div>
+        <h2>Before you can publish</h2>
+        <ul>{% for issue in blocking %}<li>{% if issue.key == "change_note" %}<a href="#field-change_note">{{ issue.message }}</a>{% else %}<a href="{{ draft.get_absolute_url }}?check=1#{{ issue.anchor }}">{{ issue.message }}</a>{% endif %}</li>{% endfor %}</ul>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if advice %}
+    <div class="callout callout-info">
+      {% icon "info" %}
+      <div>
+        <h2>Suggestions (optional)</h2>
+        <ul>{% for tip in advice %}<li><a href="{{ draft.get_absolute_url }}#{{ tip.anchor }}">{{ tip.message }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="review-frame">
+    {% include "research/_doc_header.html" %}
+    {% include "research/_doc_main.html" %}
+  </div>
+
+  <form method="post" class="publish-form" action="{% url 'research:draft_publish' draft.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ draft.revision }}">
+    {% if draft.is_revision %}
+      <div class="field" id="field-change_note">
+        <label for="id_change_note">What changed in this version? <span class="req">required</span></label>
+        <input type="text" id="id_change_note" name="change_note" value="{{ draft.change_note }}" maxlength="300" required>
+      </div>
+    {% endif %}
+    <div class="confirm-box" id="field-confirm">
+      <label class="checkbox"><input type="checkbox" name="confirm" required> <span>I have the right to share this content, and I have removed secrets, credentials and sensitive personal data from the text and files.</span></label>
+      {% if confirm_error %}<p class="field-error" role="alert">{% icon "alert" 14 %} Please confirm before publishing.</p>{% endif %}
+    </div>
+    <p class="help">A published version is a permanent snapshot. You can publish revisions or withdraw the discovery later, but copies that others have already downloaded cannot be recalled.</p>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary" data-once{% if blocking_hard %} disabled{% endif %}>{% icon "upload" %} Publish{% if draft.is_revision %} version {{ doc.number }}{% endif %}</button>
+      <a class="btn btn-quiet" href="{{ draft.get_absolute_url }}">Keep editing</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

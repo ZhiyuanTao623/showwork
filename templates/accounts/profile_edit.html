@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Edit profile · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <p class="eyebrow"><a href="{% url 'accounts:dashboard' %}">← Dashboard</a></p>
+    <h1>Edit profile</h1>
+    <p class="lede">Your handle <strong>@{{ user.username }}</strong> is permanent. Everything here is public; never add private contact details.</p>
+  </header>
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form_fields.html" %}
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">Save profile</button>
+      <a class="btn btn-quiet" href="{% url 'accounts:profile' user.username %}">View public profile</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+      - name: Production settings pass Django's deploy checks
+        env:
+          PROOF_MODE: production
+          PROOF_SECRET_KEY: ci-only-not-a-real-secret-0123456789abcdefghijklmnopqrstuvwxyz
+          PROOF_ALLOWED_HOSTS: proof.example.org
+          PROOF_HSTS_SECONDS: "31536000"
+          PROOF_CACHE: locmem
+        run: python manage.py check --deploy --fail-level ERROR
+
+  test:
+    name: test (${{ matrix.database }}, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { database: sqlite, python: "3.12" }
+          - { database: sqlite, python: "3.14" }
+          - { database: postgres, python: "3.14" }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: proof
+          POSTGRES_USER: proof
+          POSTGRES_PASSWORD: proof
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U proof" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://proof:proof@localhost:5432/proof' || '' }}
+      PROOF_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Install Chromium for the browser test
+        run: python -m playwright install --with-deps chromium
+      - name: Run the full test suite (no example content installed)
+        run: coverage run manage.py test -v 2
+      - run: coverage report --skip-covered
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.database }}-py${{ matrix.python }}
+          path: screenshots
+          if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image (not pushed)
+        run: docker build -t proof:ci .
+      - name: Image refuses to start without a secret key
+        run: |
+          if docker run --rm -e PROOF_ALLOWED_HOSTS=localhost proof:ci python manage.py check; then
+            echo "expected failure without PROOF_SECRET_KEY"; exit 1
+          fi
+      - name: Image boots against SQLite and answers the health check
+        run: |
+          docker run -d --name proof -p 8000:8000 \
+            -e PROOF_SECRET_KEY=ci-only-not-a-real-secret-0123456789 \
+            -e PROOF_ALLOWED_HOSTS=localhost \
+            -e DATABASE_URL=sqlite:////data/var/proof.sqlite3 \
+            proof:ci
+          for i in $(seq 1 30); do
+            if docker exec proof python docker/healthcheck.py; then exit 0; fi
+            sleep 2
+          done
+          docker logs proof
+          exit 1

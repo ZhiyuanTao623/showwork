@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}Dashboard · {{ PROOF_SITE_NAME }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block messages_width %}{% endblock %}
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <h1>Your dashboard</h1>
+    <p class="lede">Signed in as <a href="{% url 'accounts:profile' user.username %}">@{{ user.username }}</a> · <a href="{% url 'accounts:profile_edit' %}">Edit profile</a></p>
+  </header>
+
+  <div class="dash-grid">
+    <div>
+      <section class="panel" aria-labelledby="drafts-heading">
+        <div class="panel-head">
+          <h2 id="drafts-heading">{% icon "edit" %} Private drafts <span class="status-pill status-draft">{{ drafts|length }}</span></h2>
+          <a class="btn btn-sm btn-primary" href="{% url 'research:new' %}">{% icon "plus" 14 %} New discovery</a>
+        </div>
+        <p class="help">Only you can see drafts. They are saved on the server, so you can continue on any device.</p>
+        {% if drafts %}
+          <ul class="list-plain">
+            {% for draft in drafts %}
+              <li class="row-item">
+                <a class="row-title serif" href="{{ draft.get_absolute_url }}">{% if draft.insight %}{{ draft.insight|truncatechars:140 }}{% else %}<span class="muted">Untitled draft</span>{% endif %}</a>
+                <div class="row-meta">
+                  {% if draft.is_revision %}<span class="chip chip-accent">Revision of v{{ draft.source_version.number }}</span>{% else %}<span class="chip">New discovery</span>{% endif %}
+                  <span>Last saved <time datetime="{{ draft.updated_at|date:'c' }}" data-local="datetime">{{ draft.updated_at|date:"M j, Y, H:i" }} UTC</time></span>
+                </div>
+                <div class="row-actions">
+                  <a href="{{ draft.get_absolute_url }}">Continue editing</a>
+                  <a href="{% url 'research:draft_publish' draft.pk %}">Review</a>
+                  <a href="{% url 'research:draft_discard' draft.pk %}" class="muted">Discard</a>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-inline">No drafts. <a href="{% url 'research:new' %}">Start one</a> whenever you have a finding to share.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" aria-labelledby="published-heading">
+        <div class="panel-head"><h2 id="published-heading">{% icon "eye" %} Published work</h2></div>
+        {% if published %}
+          <ul class="list-plain">
+            {% for d in published %}
+              <li class="row-item">
+                {% if d.is_withdrawn %}
+                  <span class="row-title serif">{{ d.current_version.insight|truncatechars:140 }}</span>
+                {% else %}
+                  <a class="row-title serif" href="{{ d.get_absolute_url }}">{{ d.current_version.insight|truncatechars:140 }}</a>
+                {% endif %}
+                <div class="row-meta">
+                  {% if d.is_withdrawn %}<span class="status-pill status-withdrawn">Withdrawn</span>{% elif d.is_hidden %}<span class="status-pill status-hidden">Hidden by moderators</span>{% else %}<span class="status-pill status-published">Public</span>{% endif %}
+                  <span>v{{ d.current_version.number }}</span>
+                  <span>First published {{ d.created_at|date:"M j, Y" }}</span>
+                  <span>{{ d.discussion_count }} comment{{ d.discussion_count|pluralize }}</span>
+                </div>
+                {% if not d.is_withdrawn %}
+                <div class="row-actions">
+                  <a href="{{ d.get_absolute_url }}">View</a>
+                  {% if d.open_revision %}
+                    <a href="{{ d.open_revision.get_absolute_url }}">Continue revision</a>
+                  {% elif not d.is_hidden %}
+                    <form method="post" action="{% url 'research:revise' d.public_id %}">{% csrf_token %}<button type="submit" class="btn-link">Create revision</button></form>
+                  {% endif %}
+                  <a href="{% url 'research:withdraw' d.public_id %}" class="muted">Withdraw</a>
+                </div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-inline">Nothing published yet.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="notifications-heading" id="notifications">
+      <div class="panel-head">
+        <h2 id="notifications-heading">{% icon "bell" %} Notifications{% if unread_notifications %} <span class="count-badge">{{ unread_notifications }}</span>{% endif %}</h2>
+        {% if unread_notifications %}
+          <form method="post" action="{% url 'discussion:mark_all_read' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-quiet">Mark all read</button></form>
+        {% endif %}
+      </div>
+      {% if notifications %}
+        <ul class="list-plain">
+          {% for n in notifications %}
+            <li class="row-item notification{% if not n.read_at %} unread{% endif %}">
+              <a class="row-title" href="{% url 'discussion:open_notification' n.pk %}">
+                {% if n.event == "new_thread" %}@{{ n.actor.username }} posted a {{ n.thread.get_kind_display|lower }} on your discovery{% else %}@{{ n.actor.username }} replied{% if n.reply.parent and n.reply.parent.author_id == user.pk %} to your reply{% elif n.thread.author_id == user.pk %} to your {{ n.thread.get_kind_display|lower }}{% endif %}{% endif %}{% if not n.read_at %}<span class="visually-hidden"> (unread)</span>{% endif %}
+              </a>
+              {% with snippet=n.snippet %}{% if snippet %}<p class="snippet">“{{ snippet }}”</p>{% else %}<p class="snippet muted">Content no longer available.</p>{% endif %}{% endwith %}
+              <div class="row-meta"><span>On “{{ n.thread.version.insight|truncatechars:70 }}” (v{{ n.thread.version.number }})</span><time datetime="{{ n.created_at|date:'c' }}" data-local="datetime">{{ n.created_at|date:"M j, H:i" }} UTC</time></div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-inline">No notifications yet. You'll see questions on your discoveries and replies to your posts here.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

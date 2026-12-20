@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load proof %}
+{% block title %}{% if is_filtered %}{% if q %}“{{ q }}”{% else %}#{{ tag }}{% endif %} · {% endif %}{{ PROOF_SITE_NAME }} · {{ PROOF_TAGLINE }}{% endblock %}
+{% block meta %}
+  <meta property="og:site_name" content="{{ PROOF_SITE_NAME }}">
+  <meta property="og:title" content="{{ PROOF_SITE_NAME }}">
+  <meta property="og:description" content="{{ PROOF_TAGLINE }}">
+{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <header class="page-head">
+    <h1>Discoveries</h1>
+    <p class="lede">{{ PROOF_TAGLINE }} Each entry is one finding with its data and code, newest first.</p>
+  </header>
+
+  {% if any_published %}
+  <form class="search" role="search" method="get" action="{% url 'research:explore' %}">
+    <div class="search-input">
+      {% icon "search" %}
+      <label for="search-q" class="visually-hidden">Search discoveries</label>
+      <input id="search-q" type="search" name="q" value="{{ q }}" placeholder="Search findings, titles, tags or @handles" maxlength="200">
+    </div>
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+    <button class="btn" type="submit">Search</button>
+  </form>
+  {% endif %}
+
+  {% if is_filtered %}
+    <div class="filter-row" role="status">
+      <span>{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}</span>
+      {% if q %}<span class="chip">“{{ q }}”</span>{% endif %}
+      {% if tag %}<span class="chip chip-accent">{% icon "tag" 12 %} {{ tag }}</span>{% endif %}
+      {% if q and tag %}<a href="{% url 'research:explore' %}?tag={{ tag|urlencode }}">Clear search</a> · <a href="{% url 'research:explore' %}?q={{ q|urlencode }}">Clear tag</a>{% endif %}
+      <a href="{% url 'research:explore' %}">Show all</a>
+    </div>
+  {% endif %}
+
+  {% if discoveries %}
+    <ol class="feed">
+      {% for d in discoveries %}<li>{% include "research/_discovery_card.html" %}</li>{% endfor %}
+    </ol>
+    {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="Pages">
+      {% if page.has_previous %}<a class="btn btn-sm" href="?{% querystring page=page.previous_page_number %}" rel="prev">← Newer</a>{% else %}<span></span>{% endif %}
+      <span class="page-status">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-sm" href="?{% querystring page=page.next_page_number %}" rel="next">Older →</a>{% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+  {% elif is_filtered %}
+    <div class="empty">
+      <h2>No matches</h2>
+      <p>Nothing published matches {% if q %}“{{ q }}”{% endif %}{% if q and tag %} with {% endif %}{% if tag %}the tag “{{ tag }}”{% endif %}. Search looks at insights, titles, tags and author handles.</p>
+      <a class="btn" href="{% url 'research:explore' %}">Show all discoveries</a>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h2>No discoveries yet</h2>
+      <p>A discovery is a single finding backed by its raw data and code. No paper, template or minimum length is needed. Others can download the evidence, ask questions and check the result.</p>
+      <a class="btn btn-primary" href="{% url 'research:new' %}">{% icon "plus" %} Publish a discovery</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

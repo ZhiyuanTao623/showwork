@@ -1,0 +1,33 @@
+{% load proof %}
+<section class="discussion" id="discussion" aria-labelledby="discussion-heading">
+  <h2 id="discussion-heading">{% icon "message" 20 %} Discussion{% if not is_latest %} of version {{ version.number }}{% endif %}</h2>
+
+  {% if earlier_discussions %}
+    <p class="earlier">
+      {% if is_latest %}Earlier discussion stays with the version it was about:{% else %}Discussion on other versions:{% endif %}
+      {% for v in earlier_discussions %}
+        <a href="{{ v.get_absolute_url }}#discussion">v{{ v.number }} · {{ v.thread_count }} thread{{ v.thread_count|pluralize }}, {{ v.reply_count }} repl{{ v.reply_count|pluralize:"y,ies" }}</a>{% if not forloop.last %}; {% endif %}
+      {% endfor %}
+    </p>
+  {% endif %}
+
+  {% for t in threads %}
+    {% include "discussion/_thread.html" %}
+  {% empty %}
+    <p class="empty-inline">No discussion on {% if is_latest %}this{% else %}version {{ version.number }} of this{% endif %} discovery yet.{% if is_latest %} Questions, challenges and replication reports are welcome.{% endif %}</p>
+  {% endfor %}
+
+  {% if discovery.is_public %}
+    {% if is_latest %}
+      {% if user.is_authenticated %}
+        {% include "discussion/_thread_form.html" %}
+      {% else %}
+        <div class="signin-prompt" id="new-thread">
+          <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}%23new-thread">Sign in</a> or <a href="{% url 'accounts:signup' %}?next={{ request.get_full_path|urlencode }}%23new-thread">create an account</a> to ask a question, challenge the result or report a replication. Reading and downloading need no account.
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="signin-prompt">New threads go on the <a href="{{ discovery.get_absolute_url }}#new-thread">latest version (v{{ latest.number }})</a>. You can still reply to threads about version {{ version.number }} here.</p>
+    {% endif %}
+  {% endif %}
+</section>

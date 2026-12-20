@@ -1,0 +1,21 @@
+/* Optional synthetic-example viewer. Toggle works with CSS only (no script). */
+.sx-viewer {
+  margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.sx-title { font-size: 0.86rem; color: var(--ink-2); margin: 0 0 8px; }
+.sx-toggle { border: 0; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sx-toggle label {
+  display: inline-flex; gap: 6px; align-items: center; font-size: 0.88rem; font-weight: 550;
+  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer;
+}
+.sx-toggle label:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.sx-toggle input { accent-color: var(--accent); margin: 0; }
+.sx-panel { display: none; }
+.sx-viewer:has(input[value="per-query"]:checked) .sx-panel-per-query,
+.sx-viewer:has(input[value="equal"]:checked) .sx-panel-equal { display: block; }
+.sx-table { border-collapse: collapse; font-size: 0.92rem; min-width: 220px; }
+.sx-table caption { text-align: left; font-size: 0.82rem; color: var(--muted); padding-bottom: 4px; }
+.sx-table th, .sx-table td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.sx-table td { font-variant-numeric: tabular-nums; font-weight: 650; }
+.sx-groups { font-size: 0.82rem; color: var(--muted); margin: 8px 0 0; }

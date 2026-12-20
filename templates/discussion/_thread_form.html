@@ -1,0 +1,28 @@
+{% load proof %}<form class="thread-form" id="new-thread" method="post" action="{% url 'discussion:create_thread' discovery.public_id version.number %}">
+  {% csrf_token %}
+  <h3>Start a thread</h3>
+  <fieldset class="kind-picker">
+    <legend>Type of post</legend>
+    {% for value, label in thread_kinds %}
+      <label class="kind-option"><input type="radio" name="kind" value="{{ value }}"{% if forloop.first %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
+  <div class="field">
+    <label for="thread-material">About</label>
+    <select id="thread-material" name="material">
+      <option value="">The whole discovery</option>
+      {% for m in thread_targets %}<option value="{{ m.id }}">{{ m.kind_label }}: {{ m.display_label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="thread-body">Your post</label>
+    <p class="help" id="thread-body-help">Plain text. Be specific: point to rows, files or steps.</p>
+    <textarea id="thread-body" name="body" rows="4" maxlength="5000" required aria-describedby="thread-body-help"></textarea>
+  </div>
+  <div class="field replication-only">
+    <label for="thread-evidence">Link to your replication evidence <span class="optional">optional</span></label>
+    <p class="help" id="thread-evidence-help">HTTPS link to your logs, notebook or results. Replication reports are labeled as self-reported.</p>
+    <input id="thread-evidence" type="url" name="evidence_url" inputmode="url" placeholder="https://" aria-describedby="thread-evidence-help">
+  </div>
+  <button class="btn btn-primary" type="submit" data-once>{% icon "message" %} Post</button>
+</form>

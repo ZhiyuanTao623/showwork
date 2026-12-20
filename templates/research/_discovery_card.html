@@ -1,0 +1,23 @@
+{% load proof %}{% with v=d.current_version %}
+<article class="entry" aria-labelledby="entry-{{ d.public_id }}">
+  {% if v.title %}<p class="entry-title">{{ v.title }}</p>{% endif %}
+  <h2 class="entry-insight" id="entry-{{ d.public_id }}"><a href="{{ d.get_absolute_url }}">{{ v.insight }}</a></h2>
+  <p class="meta">
+    <a class="author" href="{{ d.owner.get_absolute_url }}">{% if d.owner.display_name %}{{ d.owner.display_name }} <span class="handle">@{{ d.owner.username }}</span>{% else %}@{{ d.owner.username }}{% endif %}</a>
+    <span class="sep" aria-hidden="true">·</span>
+    <time datetime="{{ d.created_at|date:'c' }}">{{ d.created_at|date:"M j, Y" }}</time>
+    <span class="sep" aria-hidden="true">·</span>
+    <span>v{{ v.number }}{% if v.number > 1 %}, updated {{ v.published_at|date:"M j" }}{% endif %}</span>
+    {% if d.owner.is_synthetic %}<span class="chip chip-warn">Synthetic example</span>{% endif %}
+  </p>
+  <ul class="chips" aria-label="Available evidence">
+    {% for chip in v|evidence_chips %}<li class="chip {{ chip.css }}">{% icon chip.icon 13 %}{{ chip.text }}</li>{% endfor %}
+  </ul>
+  <div class="entry-foot">
+    {% if v.tag_list %}
+      <ul class="tags" aria-label="Tags">{% for t in v.tag_list %}<li><a class="tag" href="{% url 'research:explore' %}?tag={{ t|urlencode }}">#{{ t }}</a></li>{% endfor %}</ul>
+    {% else %}<span></span>{% endif %}
+    <a class="discussion-link" href="{{ d.get_absolute_url }}#discussion">{% icon "message" %}{{ d.discussion_count }} comment{{ d.discussion_count|pluralize }}</a>
+  </div>
+</article>
+{% endwith %}
