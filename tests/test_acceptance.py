@@ -993,3 +993,16 @@ class ShareCardTest(ProofTestCase):
         self.assertNotEqual(v1.content, v2.content)
         latest = Client().get(discovery.get_absolute_url())
         self.assertContains(latest, reverse("research:version_card", args=[discovery.public_id, 2]))
+
+
+class ShareCardCacheTest(ProofTestCase):
+    def test_renaming_the_author_refreshes_the_card(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        alice = self.browser("alice", "Old Name")
+        discovery = alice.publish_new(ALICE_INSIGHT)
+        url = reverse("research:version_card", args=[discovery.public_id, 1])
+        before = Client().get(url).content
+        alice.client.post(reverse("accounts:profile_edit"), {"display_name": "New Name", "bio": "", "link": ""})
+        self.assertNotEqual(Client().get(url).content, before)

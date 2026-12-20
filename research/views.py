@@ -199,7 +199,12 @@ def version_card(request, public_id: str, number: int):
         Version.objects.prefetch_related("materials__stored_file"), discovery=discovery, number=number
     )
     domain = _public_domain(request)
-    key = f"og-card:{OG_CARD_REVISION}:{version.pk}:{settings.PROOF_SITE_NAME}:{domain}"
+    import hashlib
+
+    # Everything drawn on the card is part of the key, so a renamed author or a
+    # changed site name never serves a stale image.
+    signature = "|".join([settings.PROOF_SITE_NAME, domain, discovery.owner.username, discovery.owner.display_name])
+    key = f"og-card:{OG_CARD_REVISION}:{version.pk}:{hashlib.sha256(signature.encode()).hexdigest()[:16]}"
     png = cache.get(key)
     if png is None:
         owner = discovery.owner
