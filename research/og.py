@@ -144,16 +144,21 @@ def _footer(draw: ImageDraw.ImageDraw, byline: str, meta: str, chips: list[Chip]
 
     left_limit = MARGIN + max(draw.textlength(byline, font=by_font), draw.textlength(meta, font=meta_font)) + 40
     chip_font = font(SANS, 22, 550)
-    x = WIDTH - MARGIN
+    gap = 12
+    # Chips arrive in priority order (data, code, weights, extras). When space
+    # runs out, drop from the end so the most important evidence always shows.
+    kept = list(chips)
+    widths = [draw.textlength(c.text, font=chip_font) + 36 for c in kept]
+    while kept and sum(widths) + gap * (len(kept) - 1) > (WIDTH - MARGIN) - left_limit:
+        kept.pop()
+        widths.pop()
+    x = WIDTH - MARGIN - (sum(widths) + gap * max(0, len(kept) - 1))
     y0, y1 = top + 40, top + 84
-    for chip in reversed(chips):
-        width = draw.textlength(chip.text, font=chip_font) + 36
-        if x - width < left_limit:
-            break
+    for chip, width in zip(kept, widths, strict=True):
         fill, outline, ink = (WARN_BG, (230, 200, 150), WARN) if chip.warn else (CHIP_BG, LINE, INK_2)
-        draw.rounded_rectangle((x - width, y0, x, y1), radius=22, fill=fill, outline=outline, width=2)
-        draw.text((x - width / 2, (y0 + y1) / 2), chip.text, font=chip_font, fill=ink, anchor="mm")
-        x -= width + 12
+        draw.rounded_rectangle((x, y0, x + width, y1), radius=22, fill=fill, outline=outline, width=2)
+        draw.text((x + width / 2, (y0 + y1) / 2), chip.text, font=chip_font, fill=ink, anchor="mm")
+        x += width + gap
 
 
 def _png(image: Image.Image) -> bytes:

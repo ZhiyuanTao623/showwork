@@ -168,7 +168,7 @@ def discovery_detail(request, public_id: str, number: int | None = None):
     )
 
 
-OG_CARD_REVISION = 1  # bump to invalidate cached share cards after a design change
+OG_CARD_REVISION = 2  # bump to invalidate cached share cards after a design change
 
 
 def _public_domain(request) -> str:
