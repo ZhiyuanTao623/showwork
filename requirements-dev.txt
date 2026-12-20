@@ -21,6 +21,10 @@ gunicorn==27.0.1
     # via
     #   -c requirements.txt
     #   -r requirements.in
+pillow==13.0.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
 playwright==1.66.1
     # via -r requirements-dev.in
 psycopg==3.3.10

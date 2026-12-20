@@ -8,12 +8,23 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="{{ PROOF_SITE_NAME }}">
   <meta property="og:title" content="{{ version.insight|truncatechars:200 }}">
-  <meta property="og:description" content="By @{{ discovery.owner.username }} · version {{ version.number }} · data and code available{% if version.weights_restricted %} · weights restricted{% endif %}">
+  <meta property="og:description" content="By @{{ discovery.owner.username }} · version {{ version.number }} · data{% if doc.code %} and code{% endif %} available to download{% if version.weights_restricted %} · weights restricted{% endif %}">
   <meta property="og:url" content="{{ canonical_url }}">
   <meta property="article:published_time" content="{{ version.published_at|date:'c' }}">
+  {% if discovery.is_public %}
+  <meta property="og:image" content="{{ card_url }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ version.insight|truncatechars:300 }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ card_url }}">
+  <meta name="twitter:image:alt" content="{{ version.insight|truncatechars:300 }}">
+  {% else %}
   <meta name="twitter:card" content="summary">
+  {% endif %}
   <meta name="twitter:title" content="{{ version.insight|truncatechars:200 }}">
-  <meta name="twitter:description" content="By @{{ discovery.owner.username }} on {{ PROOF_SITE_NAME }}">
+  <meta name="twitter:description" content="By @{{ discovery.owner.username }} on {{ PROOF_SITE_NAME }} · data{% if doc.code %}, code{% endif %} and how to check it">
   {% if not discovery.is_public %}<meta name="robots" content="noindex">{% endif %}
 {% endblock %}
 {% block content %}

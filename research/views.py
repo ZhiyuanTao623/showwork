@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q, prefetch_related_objects
-from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -83,6 +83,8 @@ def explore(request):
             "filter_params": params,
             "is_filtered": bool(params),
             "any_published": any_published,
+            "site_url": absolute(request, reverse("research:explore")),
+            "site_card_url": absolute(request, reverse("research:site_card")),
         },
     )
 
@@ -158,11 +160,79 @@ def discovery_detail(request, public_id: str, number: int | None = None):
             "latest_url": absolute(request, latest_path),
             "version_url": absolute(request, version_path),
             "canonical_url": absolute(request, latest_path if version.pk == latest.pk else version_path),
+            "card_url": absolute(request, reverse("research:version_card", args=[discovery.public_id, version.number])),
             "is_owner": is_owner,
             "open_revision": open_revision,
             "just_published": request.GET.get("published") == "1" and is_owner,
         },
     )
+
+
+OG_CARD_REVISION = 1  # bump to invalidate cached share cards after a design change
+
+
+def _public_domain(request) -> str:
+    from urllib.parse import urlsplit
+
+    if settings.PROOF_PUBLIC_ORIGIN:
+        return urlsplit(settings.PROOF_PUBLIC_ORIGIN).hostname or ""
+    return request.get_host().split(":")[0]
+
+
+def _png_response(png: bytes):
+    response = HttpResponse(png, content_type="image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
+def version_card(request, public_id: str, number: int):
+    """Share card for one published version. Never rendered for hidden or withdrawn work."""
+    from django.core.cache import cache
+
+    from research import og
+    from research.templatetags.proof import evidence_chips
+
+    discovery = _discovery_or_404(public_id)
+    if not discovery.is_public:
+        raise Http404
+    version = get_object_or_404(
+        Version.objects.prefetch_related("materials__stored_file"), discovery=discovery, number=number
+    )
+    domain = _public_domain(request)
+    key = f"og-card:{OG_CARD_REVISION}:{version.pk}:{settings.PROOF_SITE_NAME}:{domain}"
+    png = cache.get(key)
+    if png is None:
+        owner = discovery.owner
+        handle = f"@{owner.username}"
+        name = owner.display_name.strip()
+        byline = f"{name}  {handle}" if name and og.can_render(name, og.SANS) else handle
+        published = timezone.localtime(version.published_at)
+        meta = f"Version {version.number} · {published:%b} {published.day}, {published.year}"
+        chips = [og.Chip(c["text"], warn=c["css"] == "chip-warn") for c in evidence_chips(version)]
+        png = og.render_discovery_card(
+            site_name=settings.PROOF_SITE_NAME,
+            domain=domain,
+            insight=version.insight,
+            byline=byline,
+            meta=meta,
+            chips=chips,
+        )
+        cache.set(key, png, 60 * 60 * 24 * 7)
+    return _png_response(png)
+
+
+def site_card(request):
+    from django.core.cache import cache
+
+    from research import og
+
+    domain = _public_domain(request)
+    key = f"og-site:{OG_CARD_REVISION}:{settings.PROOF_SITE_NAME}:{settings.PROOF_TAGLINE}:{domain}"
+    png = cache.get(key)
+    if png is None:
+        png = og.render_site_card(site_name=settings.PROOF_SITE_NAME, domain=domain, tagline=settings.PROOF_TAGLINE)
+        cache.set(key, png, 60 * 60 * 24 * 7)
+    return _png_response(png)
 
 
 def _file_response(stored):

@@ -933,3 +933,63 @@ class ThrottlingTest(ProofTestCase):
             alice.client.post(url, {"kind": "comment", "body": "first"})
             alice.client.post(url, {"kind": "comment", "body": "second"})
         self.assertEqual(Thread.objects.count(), 1)
+
+
+class ShareCardTest(ProofTestCase):
+    """Open Graph / X large cards: real PNGs for public work, nothing for hidden or withdrawn work."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.alice = self.browser("alice", "Alice Example")
+
+    def card(self, client, discovery, number=1):
+        return client.get(reverse("research:version_card", args=[discovery.public_id, number]))
+
+    def test_public_discovery_has_large_card(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        discovery = self.alice.publish_new(ALICE_INSIGHT)
+        page = Client().get(discovery.get_absolute_url())
+        card_path = reverse("research:version_card", args=[discovery.public_id, 1])
+        self.assertContains(page, f'<meta property="og:image" content="http://testserver{card_path}">')
+        self.assertContains(page, '<meta name="twitter:card" content="summary_large_image">')
+        response = self.card(Client(), discovery)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(Image.open(BytesIO(response.content)).size, (1200, 630))
+
+        home = Client().get("/")
+        self.assertContains(home, 'property="og:image"')
+        site = Client().get(reverse("research:site_card"))
+        self.assertEqual(site.status_code, 200)
+        self.assertEqual(Image.open(BytesIO(site.content)).size, (1200, 630))
+
+    def test_non_latin_insight_still_renders(self):
+        discovery = self.alice.publish_new("对于层级分类，只需让图像与每一层级分别做对比学习。")
+        self.assertEqual(self.card(Client(), discovery).status_code, 200)
+
+    def test_hidden_and_withdrawn_work_has_no_card_even_when_cached(self):
+        discovery = self.alice.publish_new(ALICE_INSIGHT)
+        self.assertEqual(self.card(Client(), discovery).status_code, 200)  # now cached
+        Discovery.objects.filter(pk=discovery.pk).update(is_hidden=True)
+        self.assertEqual(self.card(Client(), discovery).status_code, 404)
+        self.assertNotContains(self.alice.client.get(discovery.get_absolute_url()), 'property="og:image"')
+        Discovery.objects.filter(pk=discovery.pk).update(is_hidden=False, status=Discovery.Status.WITHDRAWN)
+        self.assertEqual(self.card(Client(), discovery).status_code, 404)
+
+    def test_each_version_gets_its_own_card(self):
+        discovery = self.alice.publish_new(ALICE_INSIGHT)
+        revision = Draft.objects.get(
+            pk=self.alice.client.post(reverse("research:revise", args=[discovery.public_id])).url.split("/")[2]
+        )
+        self.alice.save(revision, {"insight": "A sharper second version of the finding."})
+        self.alice.publish(revision, change_note="Sharper wording")
+        v1, v2 = self.card(Client(), discovery, 1), self.card(Client(), discovery, 2)
+        self.assertEqual((v1.status_code, v2.status_code), (200, 200))
+        self.assertNotEqual(v1.content, v2.content)
+        latest = Client().get(discovery.get_absolute_url())
+        self.assertContains(latest, reverse("research:version_card", args=[discovery.public_id, 2]))

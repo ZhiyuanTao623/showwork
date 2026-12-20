@@ -10,6 +10,8 @@ django==6.1.4
     #   dj-database-url
 gunicorn==27.0.1
     # via -r requirements.in
+pillow==13.0.0
+    # via -r requirements.in
 psycopg==3.3.10
     # via -r requirements.in
 psycopg-binary==3.3.10

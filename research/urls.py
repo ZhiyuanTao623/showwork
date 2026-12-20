@@ -6,6 +6,8 @@ app_name = "research"
 
 urlpatterns = [
     path("", views.explore, name="explore"),
+    path("og.png", views.site_card, name="site_card"),
+    path("d/<str:public_id>/v/<int:number>/card.png", views.version_card, name="version_card"),
     path("new/", views.new_draft, name="new"),
     path("drafts/<uuid:draft_id>/", views.draft_edit, name="draft"),
     path("drafts/<uuid:draft_id>/preview/", views.draft_preview, name="draft_preview"),
