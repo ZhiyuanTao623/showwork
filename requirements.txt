@@ -12,17 +12,13 @@ gunicorn==27.0.1
     # via -r requirements.in
 pillow==13.0.0
     # via -r requirements.in
-psycopg==3.3.10
+psycopg[binary]==3.3.11
     # via -r requirements.in
-psycopg-binary==3.3.10
+psycopg-binary==3.3.11
     # via psycopg
 sqlparse==0.6.1
     # via django
 typing-extensions==4.16.0
     # via psycopg
-tzdata==2026.6
-    # via
-    #   django
-    #   psycopg
 whitenoise==6.12.0
     # via -r requirements.in
