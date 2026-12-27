@@ -1,6 +1,6 @@
 # Production image for ShowWork: Django + gunicorn, static files served by WhiteNoise.
 # Uploaded research files live in /data/media (mount a persistent volume there).
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
