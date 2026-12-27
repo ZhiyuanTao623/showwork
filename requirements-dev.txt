@@ -27,11 +27,11 @@ pillow==13.0.0
     #   -r requirements.in
 playwright==1.66.1
     # via -r requirements-dev.in
-psycopg==3.3.10
+psycopg[binary]==3.3.11
     # via
     #   -c requirements.txt
     #   -r requirements.in
-psycopg-binary==3.3.10
+psycopg-binary==3.3.11
     # via
     #   -c requirements.txt
     #   psycopg
@@ -44,11 +44,6 @@ sqlparse==0.6.1
 typing-extensions==4.16.0
     # via
     #   -c requirements.txt
-    #   psycopg
-tzdata==2026.6
-    # via
-    #   -c requirements.txt
-    #   django
     #   psycopg
 whitenoise==6.12.0
     # via
